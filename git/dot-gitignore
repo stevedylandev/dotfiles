@@ -28,9 +28,6 @@ Cargo.lock
 .cargo/
 
 # Go
-/bin/
-/pkg/
-/vendor/
 *.exe
 *.exe~
 *.dll
