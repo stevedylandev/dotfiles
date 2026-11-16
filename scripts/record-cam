@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+if [ $# -ne 1 ]; then
+  echo "usage: record-cam <filename>" >&2
+  exit 1
+fi
+
+FILENAME=$1
+CAM_DEV=/dev/video0
+CAM_SIZE=320   # webcam overlay: CAM_SIZE x CAM_SIZE square
+CAM_MARGIN=20  # gap from the screen edges, bottom right
+
+# screen + webcam square in the bottom right, audio recorded into the same file
+ffmpeg -hide_banner \
+  -f x11grab -framerate 30 -i :0 \
+  -f v4l2 -pixel_format yuyv422 -video_size 640x480 -framerate 30 -i "$CAM_DEV" \
+  -f pulse -i default \
+  -filter_complex "[0:v]scale=1920:-2[bg];[1:v]scale=${CAM_SIZE}:${CAM_SIZE}:force_original_aspect_ratio=increase,crop=${CAM_SIZE}:${CAM_SIZE}[cam];[bg][cam]overlay=W-w-${CAM_MARGIN}:H-h-${CAM_MARGIN}[v]" \
+  -map "[v]" -map 2:a \
+  -c:v libx264 -preset ultrafast -pix_fmt yuv420p \
+  -c:a aac \
+  -movflags +faststart \
+  "$FILENAME"

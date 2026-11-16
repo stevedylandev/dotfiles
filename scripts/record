@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+if [ $# -ne 1 ]; then
+  echo "usage: record <filename>" >&2
+  exit 1
+fi
+
+FILENAME=$1
+
+# gopher-cam &
+# CAM_PID=$!
+# sleep 1 # let the window open before the recording starts
+
+# trap 'kill "$CAM_PID" 2>/dev/null' EXIT
+
+ffmpeg -hide_banner \
+  -f x11grab -framerate 30 -i :0 \
+  -f pulse -i default \
+  -vf scale=1920:-2 \
+  -c:v libx264 -preset ultrafast -pix_fmt yuv420p \
+  -c:a aac \
+  -movflags +faststart \
+  "$FILENAME"
