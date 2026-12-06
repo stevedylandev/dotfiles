@@ -14,7 +14,7 @@ zoxide = { icon = "" }
 [[session]]
 name = "dotfiles"
 icon = ""
-path = "~/linux-dotfiles"
+path = "~/dotfiles"
 alias = "df"
 alias_auto_connect = true
 
@@ -34,7 +34,7 @@ alias_auto_connect = true
 
 [[session]]
 name = "andromeda"
-path = "~/andromeda"
+path = "~/Developer/andromeda"
 icon = ""
 alias = "ad"
 alias_auto_connect = true

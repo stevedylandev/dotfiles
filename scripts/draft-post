@@ -16,7 +16,7 @@ JSON=$(jq -n \
   '{title: $title, content: $content, status: $status}')
 
 if RESPONSE=$(gum spin --spinner.foreground=2 --title "Posting '$TITLE'..." -- \
-  curl -s --fail-with-body -X POST http://localhost:3535/api/posts \
+  curl -s --fail-with-body -X POST https://posts.stevedylan.dev/api/posts \
     -H "x-api-key: $KEY" \
     -H "Content-Type: application/json" \
     -d "$JSON" | jq -r ".short_id"); then
