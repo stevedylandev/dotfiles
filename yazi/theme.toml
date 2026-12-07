@@ -94,35 +94,42 @@ icon_info  = ""
 icon_warn  = ""
 icon_error = ""
 
-[icon]
-prepend_dirs = [
-	{ name = "Desktop", text = "", fg = "blue" },
-	{ name = "Downloads", text = "", fg = "blue" },
-	{ name = "Developer", text = "󱌣", fg = "blue" },
-	{ name = "Pictures", text = "", fg = "blue" },
-	{ name = "Documents", text = "", fg = "blue" },
-	{ name = "Movies", text = "", fg = "blue" },
-	{ name = "Library", text = "", fg = "blue" },
-	{ name = "Music", text = "", fg = "blue" },
-	{ name = "Public", text = "󰛳", fg = "blue" },
-]
-prepend_conds = [
-  { if = "dir",          text = "󰉋", fg = "blue" },
-  { if = "hidden & dir", text = "󰉋", fg = "blue" },
-  { if = "link",         text = "󰌹", fg = "cyan" },
-  { if = "orphan",       text = "", fg = "red" },
-  { if = "exec",         text = "", fg = "green" },
-  { if = "hidden",       text = "", fg = "yellow" },
-]
+# [icon]
+# prepend_dirs = [
+# 	{ name = "Desktop", text = "", fg = "blue" },
+# 	{ name = "Downloads", text = "", fg = "blue" },
+# 	{ name = "Developer", text = "󱌣", fg = "blue" },
+# 	{ name = "Pictures", text = "", fg = "blue" },
+# 	{ name = "Documents", text = "", fg = "blue" },
+# 	{ name = "Movies", text = "", fg = "blue" },
+# 	{ name = "Library", text = "", fg = "blue" },
+# 	{ name = "Music", text = "", fg = "blue" },
+# 	{ name = "Public", text = "󰛳", fg = "blue" },
+# ]
+# prepend_conds = [
+#   { if = "dir",          text = "󰉋", fg = "blue" },
+#   { if = "hidden & dir", text = "󰉋", fg = "blue" },
+#   { if = "link",         text = "󰌹", fg = "cyan" },
+#   { if = "orphan",       text = "", fg = "red" },
+#   { if = "exec",         text = "", fg = "green" },
+#   { if = "hidden",       text = "", fg = "yellow" },
+# ]
+#
+# prepend_exts = [
+#   { name = "png",        text = "", fg = "red" },
+#   { name = "jpg",        text = "", fg = "red" },
+#   { name = "jpeg",        text = "", fg = "red" },
+#   { name = "webp",        text = "", fg = "red" },
+#   { name = "gif",        text = "", fg = "red" },
+#   { name = "csv",        text = "", fg = "red" },
+# ]
 
-prepend_exts = [
-  { name = "png",        text = "", fg = "red" },
-  { name = "jpg",        text = "", fg = "red" },
-  { name = "jpeg",        text = "", fg = "red" },
-  { name = "webp",        text = "", fg = "red" },
-  { name = "gif",        text = "", fg = "red" },
-  { name = "csv",        text = "", fg = "red" },
-]
+[icon]
+globs = []
+dirs = []
+files = []
+exts = []
+conds = []
 
 [filetype]
 rules = [

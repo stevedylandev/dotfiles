@@ -20,7 +20,6 @@
 # """
 
 format = """
-$character\
 $directory\
 $git_branch\
 $git_status\
@@ -54,7 +53,7 @@ truncation_symbol = ""
 
 [git_branch]
 symbol = ""
-format = '[$symbol $branch]($style)'
+format = '[$branch]($style)'
 
 [git_status]
 format = ' [$all_status$ahead_behind]($style) '

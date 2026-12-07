@@ -133,9 +133,9 @@ fi
 # =============================================================================
 # Aliases
 # =============================================================================
-alias ls='eza --icons=always'
-alias ll='eza -l --icons=always'
-alias la='eza -a --icons=always'
+alias ls='eza'
+alias ll='eza -l'
+alias la='eza -a'
 alias lg='lazygit'
 alias nf='neofetch'
 alias fl='fastfetch -c ~/.config/fastfetch/presets/examples/8.jsonc'
