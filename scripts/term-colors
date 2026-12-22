@@ -1,0 +1,40 @@
+#!/bin/sh
+# Prints the terminal's current 16-color palette (colors 0-15) with the
+# conventional name of each slot. Uses the 4-bit SGR codes (30-37, 90-97 for
+# foreground; 40-47, 100-107 for background), which the terminal resolves
+# through its palette, so the swatches show whatever theme is actually loaded.
+
+name() {
+    case "$1" in
+         0) printf 'black' ;;
+         1) printf 'red' ;;
+         2) printf 'green' ;;
+         3) printf 'yellow' ;;
+         4) printf 'blue' ;;
+         5) printf 'magenta' ;;
+         6) printf 'cyan' ;;
+         7) printf 'white' ;;
+         8) printf 'bright black' ;;
+         9) printf 'bright red' ;;
+        10) printf 'bright green' ;;
+        11) printf 'bright yellow' ;;
+        12) printf 'bright blue' ;;
+        13) printf 'bright magenta' ;;
+        14) printf 'bright cyan' ;;
+        15) printf 'bright white' ;;
+    esac
+}
+
+i=0
+while [ "$i" -le 15 ]; do
+    # Bright colors 8-15 live in the 9x/10x code ranges, 8 slots higher.
+    fg=$((30 + i)); bg=$((40 + i))
+    [ "$i" -ge 8 ] && fg=$((fg + 52)) && bg=$((bg + 52))
+
+    # Number, name, then a background swatch and a foreground sample so both
+    # halves of the palette entry are visible.
+    printf '%3d  %-15s' "$i" "$(name "$i")"
+    printf '\033[%dm    \033[0m  ' "$bg"
+    printf '\033[%dmtext\033[0m\n' "$fg"
+    i=$((i + 1))
+done
