@@ -68,4 +68,5 @@ vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.g.markdown_recommended_style = 0
 vim.filetype.add({ extension = { mdx = "mdx", }, })
 vim.treesitter.language.register("markdown", "mdx")
+vim.treesitter.language.register("bash", "sh")
 

@@ -2,9 +2,11 @@
 vim.pack.add({
 	"https://github.com/stevedylandev/darkmatter-nvim",
   'https://github.com/echasnovski/mini.nvim',
-  'https://github.com/shaunsingh/nord.nvim',
-  'https://github.com/ledger/vim-ledger'
+  'https://github.com/ledger/vim-ledger',
+  'https://github.com/mattn/vim-gotmpl',
 })
+
+vim.filetype.add({ extension = { tmpl = "gohtmltmpl", gotmpl = "gohtmltmpl", gohtml = "gohtmltmpl", templ = "templ" } })
 vim.cmd.colorscheme('darkmatter')
 
 -- Mini.nvim — startup modules
