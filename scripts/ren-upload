@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "usage: ren-upload <file>" >&2
+  exit 1
+fi
+
+FILE_PATH=$1
+FILENAME=$(basename "$FILE_PATH")
+
+scp "$FILE_PATH" up@renaissance.computer:
+
+URL="https://renaissance.computer/$FILENAME"
+echo "$URL"
+
+# Copy the link to the clipboard
+printf '%s' "$URL" | xclip -selection clipboard
