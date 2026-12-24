@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# Upload blobs to Cloudflare R2 with wrangler, prompts powered by gum.
+#
+# Usage: r2-upload [file]
+#   No arguments: interactive — pick bucket and file with gum, edit the object
+#   key (defaults to the filename).
+#   With a file argument: the R2_BUCKET config below is used as-is (fully
+#   non-interactive) and the object key = filename. If R2_BUCKET is empty the
+#   bucket is still prompted for.
+#
+# Auth: log in once with `wrangler login`, wrangler handles the rest.
+
+# --- Config -----------------------------------------------------------------
+# Bucket used directly when a file argument is passed. Without a file
+# argument the bucket picker is always shown.
+R2_BUCKET="stevedylandev"
+# Base URL used to build and clipboard-copy the public link (empty = skip).
+# R2_PUBLIC_URL="${R2_PUBLIC_URL:-}"
+R2_PUBLIC_URL="https://files.stevedylan.dev"
+
+MANUAL_ENTRY="✎ Type a bucket name manually…"
+
+if [[ $# -gt 0 && -n $R2_BUCKET ]]; then
+  # File argument + configured default bucket: no prompts at all
+  BUCKET=$R2_BUCKET
+else
+  # wrangler r2 bucket list has no --json flag, but emits "name: <bucket>" rows
+  BUCKETS=$(wrangler r2 bucket list 2>/dev/null | sed -n 's/^name:[[:space:]]*//p' || true)
+  if [[ -n $BUCKETS ]]; then
+    BUCKET=$(printf '%s\n%s\n' "$BUCKETS" "$MANUAL_ENTRY" |
+      gum choose --header.foreground=3 --selected.foreground=2 --cursor.foreground=2 --header="Select a bucket")
+    if [[ $BUCKET == "$MANUAL_ENTRY" ]]; then
+      BUCKET=$(gum input --prompt.foreground=2 --cursor.foreground=2 --placeholder="Bucket")
+    fi
+  else
+    BUCKET=$(gum input --prompt.foreground=2 --cursor.foreground=2 \
+      --placeholder="Bucket (not logged in? run: wrangler login)")
+  fi
+fi
+
+if [[ $# -gt 0 ]]; then
+  FILE_PATH=$1
+else
+  FILE_PATH=$(gum file --file.foreground=7 --symlink.foreground=4 --cursor.foreground=2 --selected.foreground=2)
+fi
+
+if [[ ! -f $FILE_PATH ]]; then
+  gum style --foreground=1 "✖ Not a file: $FILE_PATH"
+  exit 1
+fi
+
+if [[ $# -gt 0 ]]; then
+  KEY=$(basename "$FILE_PATH")
+else
+  KEY=$(gum input --prompt.foreground=2 --cursor.foreground=2 --placeholder="Key" \
+    --value "$(basename "$FILE_PATH")")
+  if [[ -z $KEY ]]; then
+    gum style --foreground=1 "✖ Key cannot be empty"
+    exit 1
+  fi
+fi
+
+# wrangler runs through an inner bash so its stderr merges into stdout and
+# lands in $OUTPUT on failure; gum's own stderr (the live spinner) stays on
+# the tty instead of being captured.
+if OUTPUT=$(gum spin --spinner.foreground=2 --title "Uploading '$KEY' to $BUCKET..." -- \
+  bash -c 'wrangler r2 object put "$1" --file "$2" --remote "${@:3}" 2>&1' \
+  _ "$BUCKET/$KEY" "$FILE_PATH" \
+  $(command -v file &>/dev/null && echo --content-type "$(file --brief --mime-type "$FILE_PATH")")); then
+  echo "✔ $BUCKET/$KEY"
+  if [[ -n $R2_PUBLIC_URL ]]; then
+    URL="$R2_PUBLIC_URL/$KEY"
+    printf '%s' "$URL" | xclip -selection clipboard
+    gum style --foreground=2 "Copied $URL to clipboard"
+  fi
+else
+  gum style --foreground=1 "✖ Failed to upload '$KEY'"
+  echo "$OUTPUT" >&2
+  exit 1
+fi
