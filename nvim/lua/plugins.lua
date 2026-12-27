@@ -10,6 +10,61 @@ vim.filetype.add({ extension = { tmpl = "gohtmltmpl", gotmpl = "gohtmltmpl", goh
 
 vim.cmd.colorscheme('darkmatter')
 
+-- Edit gpg encrypted files
+vim.g.gpg_recipient = "contact@stevedylan.dev"
+
+local gpg = vim.api.nvim_create_augroup("gpg", { clear = true })
+
+vim.api.nvim_create_autocmd("BufReadCmd", {
+  group = gpg, pattern = { "*.gpg", "*.asc", "*.pgp" },
+  callback = function(ev)
+    local lines = {}
+    if vim.fn.filereadable(ev.file) == 1 then
+      local ok, out = false, nil
+      for _ = 1, 3 do
+        local passphrase = vim.fn.inputsecret("gpg passphrase: ")
+        ok, out = pcall(vim.fn.systemlist, {
+          "gpg", "--batch", "--quiet",
+          "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+          "--decrypt", ev.file,
+        }, passphrase .. "\n")
+        if ok and vim.v.shell_error == 0 then break end
+        if passphrase == "" then break end -- empty input = cancelled
+        vim.notify("gpg: wrong passphrase", vim.log.levels.WARN)
+      end
+      if not ok or vim.v.shell_error ~= 0 then
+        local msg = type(out) == "table" and table.concat(out, "\n") or (out or "")
+        vim.notify("gpg: could not decrypt\n" .. msg, vim.log.levels.ERROR) return
+      end
+      lines = out
+    end
+    vim.api.nvim_buf_set_lines(ev.buf, 0, -1, false, lines)
+    vim.bo[ev.buf].swapfile = false
+    vim.bo[ev.buf].undofile = false
+    vim.bo[ev.buf].modified = false
+  end,
+})
+
+vim.api.nvim_create_autocmd("BufWriteCmd", {
+  group = gpg, pattern = { "*.gpg", "*.asc", "*.pgp" },
+  callback = function(ev)
+    local text = table.concat(vim.api.nvim_buf_get_lines(ev.buf, 0, -1, false), "\n") .. "\n"
+    local args = { "gpg", "--batch", "--quiet", "--yes", "--output", ev.file }
+    if ev.file:match("%.asc$") then
+      table.insert(args, "--armor") -- ascii-armored output for .asc files
+    end
+    if not vim.g.gpg_recipient then
+      vim.notify("gpg: gpg_recipient is not set, refusing to write unencrypted", vim.log.levels.ERROR) return
+    end
+    vim.list_extend(args, { "--encrypt", "--recipient", vim.g.gpg_recipient, "--trust-model", "always" })
+    local ok, out = pcall(vim.fn.system, args, text)
+    if not ok or vim.v.shell_error ~= 0 then
+      vim.notify("gpg: could not encrypt\n" .. (out or ""), vim.log.levels.ERROR) return
+    end
+    vim.bo[ev.buf].modified = false
+  end,
+})
+
 -- Mini.nvim — startup modules
 local win_config = function()
   local height = math.floor(0.618 * vim.o.lines)
