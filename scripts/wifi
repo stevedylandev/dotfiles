@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# Connect to a Wi-Fi network: scan with wpa_cli, pick a network with gum, get an
+# IP address with udhcpc. Works for open networks and for pre-shared key
+# networks (WPA/WPA2/WPA3); enterprise (WPA-EAP) networks are not supported.
+#
+# Usage: wifi [interface]        default: wlan0
+#
+# Requires: gum, a running wpa_supplicant with ctrl_interface set in
+# /etc/wpa_supplicant/wpa_supplicant.conf, and udhcpc. Everything needs root,
+# so the script re-runs itself through doas when started as a normal user; the
+# password prompt comes first, before any gum output. Because gum then runs as
+# root, it reads root's gum config, not your own.
+
+IFACE=${1:-wlan0}
+PIDFILE=/var/run/udhcpc.$IFACE.pid
+MANUAL_ENTRY="✎ Enter SSID manually…"
+
+die() { gum style --foreground 1 "✖ $*"; exit 1; }
+
+if [[ $EUID -ne 0 ]]; then
+  exec doas "$0" "$@"
+fi
+
+for dep in gum wpa_cli udhcpc ip; do
+  command -v "$dep" >/dev/null || { echo "✖ Missing dependency: $dep" >&2; exit 1; }
+done
+ip link show "$IFACE" >/dev/null 2>&1 || die "No such interface: $IFACE"
+
+WPA=(wpa_cli -i "$IFACE")
+"${WPA[@]}" ping >/dev/null 2>&1 || die "Cannot reach wpa_supplicant on $IFACE (is it running with ctrl_interface set?)"
+ip link set "$IFACE" up
+
+"${WPA[@]}" scan >/dev/null
+gum spin --spinner.foreground 2 --title "Scanning $IFACE..." -- sleep 3
+
+# scan_results is tab separated and sorted strongest first, so the first copy
+# of an SSID wins. The header row has no tabs and hidden networks have no SSID.
+declare -A FLAGS=()
+declare -a SSIDS=() OPTIONS=()
+while IFS=$'\t' read -r _bssid _freq signal flags ssid; do
+  [[ $signal =~ ^-?[0-9]+$ && -n $ssid && -z ${FLAGS[$ssid]+x} ]] || continue
+  FLAGS[$ssid]=$flags
+  SSIDS+=("$ssid")
+  case $flags in
+    *PSK*|*SAE*) sec="password" ;;
+    *EAP*)       sec="enterprise" ;;
+    *)           sec="open" ;;
+  esac
+  OPTIONS+=("$ssid  ·  $signal dBm  ·  $sec")
+done <<< "$("${WPA[@]}" scan_results)"
+
+CHOICE=$(gum choose --header.foreground 3 --selected.foreground 2 --cursor.foreground 2 \
+  --header "Networks on $IFACE" "${OPTIONS[@]}" "$MANUAL_ENTRY")
+
+SSID=$CHOICE
+FLAGS=unknown
+if [[ $CHOICE != "$MANUAL_ENTRY" ]]; then
+  for i in "${!OPTIONS[@]}"; do
+    if [[ ${OPTIONS[i]} == "$CHOICE" ]]; then
+      SSID=${SSIDS[i]}
+      FLAGS=${FLAGS[$SSID]}
+      break
+    fi
+  done
+else
+  SSID=$(gum input --prompt.foreground 2 --cursor.foreground 2 --placeholder "SSID" \
+    --header "Hidden or missing network")
+fi
+[[ -n $SSID ]] || die "SSID cannot be empty"
+
+case $FLAGS in
+  *EAP*) die "'$SSID' uses enterprise (WPA-EAP) authentication, which this script does not support" ;;
+esac
+if [[ $FLAGS == unknown ]]; then
+  PASS=$(gum input --password --prompt.foreground 2 --cursor.foreground 2 \
+    --placeholder "Password (leave empty for an open network)" --header "$SSID")
+elif [[ $FLAGS == *PSK* || $FLAGS == *SAE* ]]; then
+  PASS=$(gum input --password --prompt.foreground 2 --cursor.foreground 2 \
+    --placeholder "Password" --header "$SSID")
+  [[ ${#PASS} -ge 8 && ${#PASS} -le 63 ]] || [[ $PASS =~ ^[[:xdigit:]]{64}$ ]] ||
+    die "Password must be 8 to 63 characters (or 64 hex digits)"
+else
+  PASS=
+fi
+
+# Reuse the network's entry if it is already configured, so repeated runs do
+# not pile up duplicates.
+ID=
+while IFS=$'\t' read -r id net _rest; do
+  [[ $net == "$SSID" ]] && { ID=$id; break; }
+done < <("${WPA[@]}" list_networks)
+NEW=1
+if [[ -n $ID ]]; then
+  NEW=0
+else
+  ID=$("${WPA[@]}" add_network | tail -n 1)
+fi
+
+set_net() {
+  [[ $("${WPA[@]}" set_network "$ID" "$1" "$2") == OK ]] || die "wpa_supplicant rejected $1 for '$SSID'"
+}
+set_net ssid "\"$SSID\""
+if [[ -n $PASS ]]; then
+  set_net psk "\"$PASS\""
+else
+  set_net key_mgmt NONE
+fi
+if [[ $FLAGS == unknown ]]; then
+  set_net scan_ssid 1
+fi
+
+# select_network switches to the chosen network right away, but disables every
+# other configured network, so they are enabled again once this one is up.
+[[ $("${WPA[@]}" select_network "$ID") == OK ]] || die "Could not select network '$SSID'"
+
+if ! WIFI_SSID="$SSID" gum spin --spinner.foreground 2 --title "Connecting to '$SSID'..." -- bash -c '
+    for _ in $(seq 1 15); do
+      out=$("$@" status 2>/dev/null)
+      [[ $(sed -n "s/^wpa_state=//p" <<< "$out") == COMPLETED &&
+         $(sed -n "s/^ssid=//p" <<< "$out") == "$WIFI_SSID" ]] && exit 0
+      sleep 1
+    done
+    exit 1' _ "${WPA[@]}"; then
+  "${WPA[@]}" enable_network all >/dev/null
+  if [[ $NEW == 1 ]]; then
+    "${WPA[@]}" remove_network "$ID" >/dev/null
+  fi
+  die "Could not connect to '$SSID' (wrong password, or out of range)"
+fi
+"${WPA[@]}" enable_network all >/dev/null
+
+# The same udhcpc invocation and pidfile ifupdown-ng uses for `iface wlan0 inet
+# dhcp`, with -n so a missing DHCP server is an error instead of endless retries.
+# udhcpc keeps running as a daemon after this, to renew the lease, and prints
+# its own progress, so there is no spinner here.
+kill "$(cat "$PIDFILE")" 2>/dev/null || true
+udhcpc -n -R -p "$PIDFILE" -i "$IFACE" || die "Connected to '$SSID' but got no IP address on $IFACE"
+
+if [[ $("${WPA[@]}" save_config 2>/dev/null) != OK ]]; then
+  gum style --foreground 3 "Not saved for next boot: add 'update_config=1' to /etc/wpa_supplicant/wpa_supplicant.conf"
+fi
+
+ADDR=$(ip -4 -o addr show dev "$IFACE" | awk '{ print $4; exit }')
+gum style --foreground 2 "✔ Connected to '$SSID' on $IFACE${ADDR:+ — $ADDR}"
