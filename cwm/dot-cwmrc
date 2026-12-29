@@ -1,0 +1,55 @@
+# ~/.cwmrc
+
+fontname "Katagami Mono:pixelsize=13"
+sticky yes
+# Reserve polybar's strip: the bar window is 32px tall (24pt) and floats 8px
+# (6pt) down, so 40px (see polybar/config.ini). Maximized windows honor the
+# gap, and cwm publishes it as _NET_WORKAREA, which the scripts/win-* size
+# presets also use.
+gap 40 0 0 0
+moveamount 2
+
+# Applications
+command "term" "st"
+command "librewolf" "librewolf"
+command "files" "thunar"
+command "media" "mpv"
+command "top" "kitty -e btop"
+command "editor" "kitty -e nvim"
+command "st" "st"
+command "kitty" "kitty"
+
+# Key bindings
+# NOTE: cwm modifier prefixes are C=Control, M=Meta/Alt, S=Shift, 4=Mod4(Super/Windows), 5=Mod5(AltGr)
+# The Super/"Mod" key on this keyboard is Mod4, so it must be written as "4-", not "M-".
+bind-key 4-Return terminal
+
+# Groups: Super+N switches to group N, Super+Shift+N moves the focused window to group N (i3-style)
+bind-key 4-1 group-only-1
+bind-key 4-2 group-only-2
+bind-key 4-3 group-only-3
+bind-key 4-4 group-only-4
+bind-key 4-5 group-only-5
+bind-key 4-6 group-only-6
+bind-key 4-7 group-only-7
+bind-key 4-8 group-only-8
+bind-key 4-9 group-only-9
+bind-key 4S-1 window-movetogroup-1
+bind-key 4S-2 window-movetogroup-2
+bind-key 4S-3 window-movetogroup-3
+bind-key 4S-4 window-movetogroup-4
+bind-key 4S-5 window-movetogroup-5
+bind-key 4S-6 window-movetogroup-6
+bind-key 4S-7 window-movetogroup-7
+bind-key 4S-8 window-movetogroup-8
+bind-key 4S-9 window-movetogroup-9
+
+# Window sizing presets: percentages of the work area, via scripts/win-*
+bind-key 4-c "/home/stevedylandev/dotfiles/scripts/win-center"
+bind-key 4-m "/home/stevedylandev/dotfiles/scripts/win-big"
+bind-key 4S-m "/home/stevedylandev/dotfiles/scripts/win-bigger"
+bind-key 4-s "/home/stevedylandev/dotfiles/scripts/win-small"
+bind-key 4-e "/home/stevedylandev/dotfiles/scripts/win-read"
+bind-key 4-f "/home/stevedylandev/dotfiles/scripts/win-full"
+
+bind-key 4-b "librewolf"

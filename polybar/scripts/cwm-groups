@@ -1,0 +1,103 @@
+#!/bin/sh
+# cwm groups for the bar, as a polybar tail script: one line of markup per
+# change, listing only groups 1..CWM_GROUPS_MAX (set by modules/
+# cwm-groups.ini, currently 4).
+#
+# Why not internal/xworkspaces: cwm hardcodes its ten groups (nogroup, 1-9)
+# and publishes all of them as EWMH desktops, and the internal module cannot
+# filter a subset. This script renders the subset from the same atoms:
+#
+#   _NET_CURRENT_DESKTOP                      the active group
+#   _NET_CLIENT_LIST + _NET_WM_DESKTOP        which groups are occupied
+#   _NET_WM_STATE's DEMANDS_ATTENTION          which groups are urgent
+#
+# The labels mirror modules/xworkspaces.ini's states, and the colours arrive
+# as CWM_* env vars from modules/cwm-groups.ini -- the same trick weather
+# uses for its NWS_* palette. Clicking a group sends _NET_CURRENT_DESKTOP via
+# xdotool, which cwm answers with group_only(3): the mouse equivalent of
+# the Super+N keybind.
+#
+# Requires: xprop (xorg-xprop), xdotool.
+set -u
+
+max=${CWM_GROUPS_MAX:-4}
+BG=${CWM_BG:-#121113}
+BG_ALT=${CWM_BG_ALT:-#333333}
+FG=${CWM_FG:-#c1c1c1}
+FG_DISABLED=${CWM_FG_DISABLED:-#888888}
+PRIMARY=${CWM_PRIMARY:-#fbcb97}
+ALERT=${CWM_ALERT:-#e78a53}
+
+# The markup for one group label, mirroring what xworkspaces.ini gets from
+# polybar's label machinery: a space of padding either side, the active
+# state on background-alt with a primary underline, urgent on alert,
+# empty in the disabled colour. Every state paints its own background --
+# an unpainted run would be a hole straight through the island.
+label() {
+    i=$1 bg=$BG fg=$FG pre= post=
+    case $2 in
+    active)   bg=$BG_ALT pre="%{u$PRIMARY}%{+u}" post=%{-u} ;;
+    urgent)   bg=$ALERT ;;
+    occupied) ;;
+    empty)    fg=$FG_DISABLED ;;
+    esac
+    printf '%s' \
+        "%{A1:xdotool set_desktop $i:}%{B$bg}%{F$fg}$pre $i $post%{F-}%{B-}%{A}"
+}
+
+render() {
+    cur=$(xprop -root _NET_CURRENT_DESKTOP 2>/dev/null | sed -n 's/.*= //p')
+    cur=${cur:-0}
+
+    # Which groups hold windows, and which hold one demanding attention.
+    # One xprop per client window: the list is short and events are rare.
+    occupied=' '
+    urgent=' '
+    for win in $(xprop -root _NET_CLIENT_LIST 2>/dev/null |
+        grep -oE '0x[0-9a-f]+'); do
+        info=$(xprop -id "$win" _NET_WM_DESKTOP _NET_WM_STATE 2>/dev/null)
+        desk=$(printf '%s\n' "$info" |
+            sed -n 's/^_NET_WM_DESKTOP(CARDINAL) = //p')
+        [ -n "$desk" ] && occupied="$occupied$desk "
+        case $info in
+        *_NET_WM_STATE_DEMANDS_ATTENTION*) urgent="$urgent$desk " ;;
+        esac
+    done
+
+    out=
+    i=1
+    while [ "$i" -le "$max" ]; do
+        state=empty
+        case $occupied in *" $i "*) state=occupied ;; esac
+        case $urgent in   *" $i "*) state=urgent   ;; esac
+        [ "$i" = "$cur" ] && state=active
+        out=$out$(label "$i" "$state")
+        i=$((i + 1))
+    done
+    printf '%s\n' "$out"
+}
+
+fifo=${TMPDIR:-/tmp}/cwm-groups.$$
+mkfifo "$fifo" 2>/dev/null || exit 1
+trap 'rm -f "$fifo"; kill $spy $tick 2>/dev/null' EXIT INT TERM
+
+# Render on every root change: a group switch touches _NET_CURRENT_DESKTOP
+# and a window coming or going touches _NET_CLIENT_LIST. If xprop exits --
+# it can, when the atoms do not exist yet in the first moments of a session
+# -- the wrapper respawns it until cwm is up and spying sticks.
+( while :; do
+      xprop -root -spy _NET_CURRENT_DESKTOP _NET_CLIENT_LIST 2>/dev/null
+      sleep 1
+  done ) >"$fifo" &
+spy=$!
+
+# Urgency flips _NET_WM_STATE on a client window and touches no root atom,
+# so nothing above wakes for it: force a render every so often as a
+# catch-all. It also keeps the labels honest while the spy is respawning.
+( while :; do printf 'tick\n'; sleep 5; done ) >"$fifo" &
+tick=$!
+
+exec 3<"$fifo"
+while read -r line <&3; do
+    render
+done

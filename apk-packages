@@ -9,6 +9,7 @@ clang
 coreutils-doc
 cryptsetup
 curl
+cwm
 doas
 dosfstools
 e2fsprogs

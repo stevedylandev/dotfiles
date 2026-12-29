@@ -1,0 +1,9 @@
+feh --bg-fill --no-fehbg "$HOME/Pictures/wallpapers/assets/dark-leaves.jpg" &
+
+# The cwm session's bar ([bar/cwm] in polybar/config.ini). This file is
+# sourced by every X session (sddm's Xsession, lightdm's lightdm-session),
+# so gate on the session picked in the greeter: the XFCE session runs its
+# own polybar via xfce/polybar-panel.sh.
+case "${DESKTOP_SESSION:-}" in
+    cwm) "$HOME/.config/polybar/launch.sh" cwm & ;;
+esac
