@@ -7,21 +7,31 @@ and installs to `/usr/local/bin/st`.
 
 ## Patches applied
 
-Downloaded from the URLs below and applied with `git apply`, in this order:
+Downloaded from the URLs below. **Order matters** — the kitty graphics
+patch is actually built on top of glyph-wide + anysize (it already
+contains the anysize changes, so no separate anysize patch is needed):
 
-| Patch | Source |
-| --- | --- |
-| wide glyph support | https://st.suckless.org/patches/glyph_wide_support/st-glyph-wide-support-20220411-ef05519.diff |
-| kitty graphics protocol | https://st.suckless.org/patches/kitty-graphics-protocol/st-kitty-graphics-20251230-0.9.3.diff |
-| clipboard | https://st.suckless.org/patches/clipboard/st-clipboard-0.8.3.diff |
-| anysize | https://st.suckless.org/patches/anysize/ |
+1. kitty graphics protocol — applies cleanly to vanilla 0.9.3 with
+   `git apply`:
+   https://st.suckless.org/patches/kitty-graphics-protocol/st-kitty-graphics-20251230-0.9.3.diff
+2. wide glyph support — `patch -p1 --fuzz=3`, then hand-merge the 2
+   rejected hunks in `x.c` (wrap the border-clear/bg-fill block in
+   `if (dmode & DRAW_BG)`, the glyph/underline/strikethrough block in
+   `if (dmode & DRAW_FG)`, and make `xdrawline` a two-pass
+   BG→FG loop keeping the kitty `ATTR_IMAGE` calls in the FG pass):
+   https://st.suckless.org/patches/glyph_wide_support/st-glyph-wide-support-20220411-ef05519.diff
+3. clipboard — `git apply`:
+   https://st.suckless.org/patches/clipboard/st-clipboard-0.8.3.diff
+
+Build deps (Alpine): `build-base libx11-dev libxft-dev libxrender-dev
+fontconfig-dev imlib2-dev`.
 
 The colorscheme is hand-edited in `config.h` rather than patched — the
 `st-color_schemes` / `st-colorschemes` diffs were tried and discarded.
 
 ## Customizations
 
-- Font: `BerkeleyMono Nerd Font:size=13`, `borderpx = 2`
+- Font: `Katagami Mono:size=13` (matches `../kitty/kitty.conf`), `borderpx = 2`
 - "Darkmatter" colorscheme (bg `#121113`, accents `#e78a53` / `#fbcb97`,
   cursor `#ffffff`) — **keep in sync with `../wezterm/dot-wezterm.lua`**
 - Beam cursor, thickness 2; bell silenced; `worddelimiters = L" "`
