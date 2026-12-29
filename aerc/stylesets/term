@@ -1,0 +1,112 @@
+# aerc styleset: "term"
+#
+# Uses only the terminal's 16-color ANSI palette (indexes 0-15) instead of
+# hardcoded hex values, so aerc follows whatever colorscheme wezterm/kitty
+# is currently running.
+#
+# Palette semantics (standard ANSI):
+#   0 black/bg       8 bright black  (dim: borders, signatures)
+#   1 red            9 bright red
+#   2 green         10 bright green
+#   3 yellow        11 bright yellow
+#   4 blue          12 bright blue
+#   5 magenta       13 bright magenta
+#   6 cyan          14 bright cyan
+#   7 white (fg)   15 bright white
+#
+# Terminal default fg/bg are mostly left unset so the real terminal
+# background/foreground is used instead of guessing a bg color.
+
+*.default = true
+*.normal = true
+
+# top title bar: invert the terminal's own fg/bg
+title.reverse = true
+
+# semantic status colors
+error.fg = 1
+error.bold = true
+warning.fg = 3
+warning.bold = true
+success.fg = 2
+
+# borders and dividers are dim
+border.fg = 8
+
+# bottom status line: inverted, status colors on top
+statusline_default.reverse = true
+statusline_error.fg = 1
+statusline_error.bold = true
+statusline_warning.fg = 3
+statusline_success.fg = 2
+
+# folder list (left sidebar)
+dirlist_unread.fg = 6          # folders with unread mail
+dirlist_recent.fg = 6          # folders with recent (new) mail
+dirlist_*.selected.fg = 15
+dirlist_*.selected.bg = 8
+dirlist_*.selected.bold = true
+
+# message list
+msglist_unread.fg = 6
+msglist_unread.bold = true
+msglist_flagged.fg = 3         # flagged / important
+msglist_flagged.bold = true
+msglist_answered.fg = 2        # already replied
+msglist_deleted.fg = 1
+msglist_deleted.dim = true
+msglist_marked.fg = 0
+msglist_marked.bg = 3          # marked (batch ops) pops out
+msglist_result.fg = 4          # search/filter matches
+msglist_result.bold = true
+msglist_thread_context.fg = 8   # thread context lines are dim
+msglist_*.selected.fg = 15
+msglist_*.selected.bg = 8
+msglist_pill.fg = 15
+msglist_pill.bg = 4
+
+# command completion popup
+completion_default.bg = 8
+completion_default.fg = 7
+completion_description.fg = 7
+completion_description.dim = true
+completion_pill.reverse = true
+
+# selector popovers (:menu, attachment chooser)
+selector_chooser.bold = true
+selector_focused.reverse = true
+
+# mime part switcher in the message viewer
+part_mimetype.fg = 4
+part_filename.fg = 6
+part_*.selected.reverse = true
+
+# tab bar
+tab.fg = 8
+tab.selected.fg = 15
+tab.selected.bold = true
+
+[viewer]
+*.default = true
+*.normal = true
+
+header.fg = 4
+header.bold = true
+
+url.fg = 4
+url.underline = true
+
+signature.fg = 8
+signature.dim = true
+
+# quote depth: cyan -> blue -> magenta -> dim
+quote_1.fg = 6
+quote_2.fg = 4
+quote_3.fg = 5
+quote_x.fg = 8
+
+diff_meta.fg = 3
+diff_meta.bold = true
+diff_chunk.fg = 6
+diff_add.fg = 2
+diff_del.fg = 1
