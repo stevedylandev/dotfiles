@@ -6,51 +6,39 @@ placeholder = "Choose a session"
 group_separator = true
 preview = true
 
-[icons]
-tmux = { icon = "" }
-config = { icon = "" }
-zoxide = { icon = "" }
+# [icons]
+# tmux = { icon = "" }
+# config = { icon = "" }
+# zoxide = { icon = "" }
 
 [[session]]
 name = "dotfiles"
-icon = ""
 path = "~/dotfiles"
-alias = "df"
 alias_auto_connect = true
 
 [[session]]
 name = "home"
-icon = "󰋜"
 path = "~/"
-alias = "hm"
 alias_auto_connect = true
 
 [[session]]
 name = "website"
 path = "~/Developer/stevedylan.dev"
-icon = ""
-alias = "sd"
 alias_auto_connect = true
 
 [[session]]
 name = "andromeda"
 path = "~/Developer/andromeda"
-icon = ""
-alias = "ad"
 alias_auto_connect = true
 
 [[session]]
 name = "notes"
 path = "~/notes"
-icon = "󱞁"
-alias = "no"
 alias_auto_connect = true
 
 [[session]]
 name = "blog posts"
 path = "~/Developer/stevedylan.dev/src/content/post"
 startup_command = "nvim"
-icon = "󱀈"
-alias = "bp"
 alias_auto_connect = true
 
