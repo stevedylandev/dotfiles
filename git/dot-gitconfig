@@ -1,7 +1,7 @@
 [user]
   name = Steve
   email = contact@stevedylan.dev
-	signingkey = /home/stevedylandev/.ssh/id_ed25519.pub
+	signingkey = /home/stevedylandev/.ssh/id_ecdsa.pub
 
 [alias]
 	ac = "!f() { git add . && git commit -m \"$1\"; }; f"
