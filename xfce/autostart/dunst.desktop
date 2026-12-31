@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Notifications (dunst)
+Comment=Notification daemon that the rofi scripts report to
+Exec=dunst
+Icon=preferences-desktop-notification
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

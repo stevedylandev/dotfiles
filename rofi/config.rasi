@@ -19,7 +19,7 @@ configuration {
     /* ssh mode and "run in terminal" open this. wezterm is the XFCE
        TerminalEmulator helper here, and its `start` subcommand takes -e as
        an alias, which is the form rofi uses. */
-    terminal:   "wezterm";
+    terminal:   "st";
 
     drun-display-format:    "{name} [<span weight='light' size='small'><i>({generic})</i></span>]";
     drun-match-fields:      "name,generic,exec,categories,keywords";

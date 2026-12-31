@@ -36,7 +36,7 @@ binds() {
 /commands/custom/<Super>space	rofi -show drun
 /commands/custom/<Alt>F2	rofi -show run
 /commands/custom/<Super>r	rofi -show run
-/commands/custom/<Super>w	rofi -show window
+/commands/custom/<Shift><Super>w	rofi -show window
 /commands/custom/<Shift><Super>f	rofi -show filebrowser
 /commands/custom/<Super>v	$S/rofi-clip
 /commands/custom/<Shift><Super>e	$S/rofi-emoji
