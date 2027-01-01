@@ -165,6 +165,13 @@ static unsigned int mousefg = 7;
 static unsigned int mousebg = 0;
 
 /*
+ * openurlonclick patch: click a URL to open it with url_opener.
+ * modkey options: ControlMask, ShiftMask or XK_ANY_MOD
+ */
+static uint url_opener_modkey = XK_ANY_MOD;
+static char *url_opener = "xdg-open";
+
+/*
  * Color used to display font attributes when fontconfig selected a font which
  * doesn't match the ones requested.
  */
