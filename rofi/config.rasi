@@ -38,6 +38,18 @@ configuration {
     display-keys:        "keys";
     display-clipboard:   "clipboard";
     display-calc:        "calc";
+
+    /* Emacs/readline-style menu navigation. Control+n/p are rofi defaults;
+       Control+j/k are added here. All four move through the list, arrows
+       still work. */
+    kb-row-up:   "Up,Control+k,Control+p";
+    kb-row-down: "Down,Control+j,Control+n";
+
+    /* Free up Control+j/k for navigation above. Ctrl+j was "accept entry"
+       (Return still does that), Ctrl+k was "delete to end of line" — both
+       are readline habits that now move the cursor in the list instead. */
+    kb-accept-entry: "Return,KP_Enter,Control+m";
+    kb-remove-to-eol: "";
 }
 
 @theme "darkmatter"
